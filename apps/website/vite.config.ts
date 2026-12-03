@@ -23,6 +23,10 @@ export default defineConfig(({ mode }) => {
         pages: [
           { path: '/' },
           { path: '/zh/' },
+          { path: '/ja/' },
+          { path: '/es/' },
+          { path: '/fr/' },
+          { path: '/de/' },
           // GitHub Pages serves 404.html for unknown paths.
           { path: '/404', prerender: { enabled: true, outputPath: '/404.html', crawlLinks: false } },
         ],

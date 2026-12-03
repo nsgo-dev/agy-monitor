@@ -1,11 +1,9 @@
 import { Link } from '@tanstack/react-router'
-import { LANG_PATH, REPO_URL, type Dict, type Lang } from '../i18n'
+import { LANG_LABEL, LANG_PATH, LANGS, REPO_URL, type Dict, type Lang } from '../i18n'
 import { Mark } from './Mark'
 import { DownloadIcon, GitHubIcon } from './icons'
 
 export function Nav({ t, lang }: { t: Dict; lang: Lang }) {
-  const other: Lang = lang === 'en' ? 'zh' : 'en'
-
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-bg/90 backdrop-blur-md">
       <nav
@@ -40,13 +38,23 @@ export function Nav({ t, lang }: { t: Dict; lang: Lang }) {
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
-          <Link
-            to={LANG_PATH[other]}
-            aria-label={t.nav.langName}
-            className="border border-line bg-surface px-2.5 py-1 font-mono text-xs text-muted transition hover:border-line-strong hover:text-ink"
-          >
-            {t.nav.langLabel}
-          </Link>
+          <details className="relative">
+            <summary className="cursor-pointer list-none border border-line bg-surface px-2.5 py-1 font-mono text-xs text-muted transition hover:border-line-strong hover:text-ink">
+              {t.nav.langLabel}
+            </summary>
+            <div className="absolute right-0 top-full z-50 mt-1 min-w-28 border border-line bg-surface p-1 shadow-lg">
+              {LANGS.map((option) => (
+                <a
+                  key={option}
+                  href={LANG_PATH[option]}
+                  aria-current={option === lang ? 'page' : undefined}
+                  className={`block px-2 py-1.5 font-mono text-xs transition hover:bg-surface-2 hover:text-ink ${option === lang ? 'text-cyan' : 'text-muted'}`}
+                >
+                  {LANG_LABEL[option]}
+                </a>
+              ))}
+            </div>
+          </details>
           <a
             href={REPO_URL}
             target="_blank"
