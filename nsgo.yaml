@@ -1,0 +1,24 @@
+name: Antigravity Monitor
+id: dev.nsgo.agymonitor
+version: 1.1.5
+
+icon:
+  png: assets/Icon.png
+
+dev:
+  target: native
+  hot_reload: true
+
+build:
+  output: dist
+  open: false
+  targets: [macos_arm64, windows_x64, linux_x64]
+
+release:
+  github: nsgo-dev/agy-monitor
+  tag_prefix: v
+
+licenses:
+  allow:
+    - modernc.org/memory
+    - modernc.org/sqlite
