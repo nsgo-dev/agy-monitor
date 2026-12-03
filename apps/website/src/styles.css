@@ -1,0 +1,99 @@
+@import 'tailwindcss';
+
+/* Obsidian Flight Deck design tokens matching apps/monitor/internal/ui/theme/palette.go */
+@theme {
+  --color-bg: #07080b;
+  --color-surface: #0b0d12;
+  --color-surface-2: #11151e;
+  --color-surface-3: #171c28;
+  --color-ink: #f8fafc;
+  --color-ink-2: #cbd5e1;
+  --color-muted: #94a3b8;
+  --color-subtle: #64748b;
+  --color-line: #1d2330;
+  --color-line-strong: #2b3447;
+
+  --color-cyan: #22d3ee;
+  --color-cyan-dim: rgba(34, 211, 238, 0.12);
+  --color-emerald: #10b981;
+  --color-emerald-dim: rgba(16, 185, 129, 0.14);
+  --color-amber: #f59e0b;
+  --color-amber-dim: rgba(245, 158, 11, 0.14);
+  --color-rose: #f43f5e;
+  --color-rose-dim: rgba(244, 63, 94, 0.14);
+
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', 'JetBrains Mono', SFMono-Regular, Menlo, Consolas, monospace;
+
+  --ease-snappy: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+html {
+  scroll-behavior: smooth;
+  color-scheme: dark;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background-color: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+section[id] {
+  scroll-margin-top: 64px;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+a:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--color-cyan);
+  outline-offset: 2px;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Precision instrument grid backdrop for Hero */
+.flight-grid {
+  background-image:
+    linear-gradient(to right, rgba(34, 211, 238, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(34, 211, 238, 0.045) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+.hero-radial {
+  background: radial-gradient(60% 45% at 50% 0%, rgba(34, 211, 238, 0.11) 0%, rgba(16, 185, 129, 0.04) 40%, rgba(7, 8, 11, 0) 100%);
+}
+
+@keyframes pulse-dot {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.82);
+  }
+}
+
+.live-pulse {
+  animation: pulse-dot 2.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .live-pulse {
+    animation: none;
+  }
+}
