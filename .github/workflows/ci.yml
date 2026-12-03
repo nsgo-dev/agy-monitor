@@ -1,0 +1,63 @@
+name: CI
+
+# Vets apps/monitor and runs its headless NSGo tests on macOS, Windows, and Linux for every push to main and every pull request, plus cross-platform vet from macOS.
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - apps/monitor/**
+      - .github/workflows/ci.yml
+  pull_request:
+    paths:
+      - apps/monitor/**
+      - .github/workflows/ci.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - macos-latest
+          - windows-latest
+          - ubuntu-latest
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: apps/monitor
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: apps/monitor/go.mod
+          cache-dependency-path: apps/monitor/go.sum
+      - name: Vet
+        run: go vet ./...
+      - name: Test
+        run: go tool nsgo test ./...
+
+  cross-vet:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: apps/monitor
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: apps/monitor/go.mod
+          cache-dependency-path: apps/monitor/go.sum
+      - name: Vet for Windows
+        run: GOOS=windows go vet ./...
+      - name: Vet for Linux
+        run: GOOS=linux go vet ./...
