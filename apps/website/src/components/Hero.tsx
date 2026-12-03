@@ -15,13 +15,15 @@ export function Hero({ t }: { t: Dict }) {
   const primaryHref = release?.macAsset?.url ?? '#download'
 
   return (
-    <section className="relative overflow-hidden border-b border-line">
-      <div className="flight-grid pointer-events-none absolute inset-0 opacity-70" />
-      <div className="hero-radial pointer-events-none absolute inset-0" />
+    <section className="hero-section relative overflow-hidden border-b border-line">
+      <div className="flight-grid hero-grid pointer-events-none absolute inset-0 opacity-70" />
+      <div className="hero-radial hero-glow pointer-events-none absolute inset-0" />
+      <div className="hero-scanline pointer-events-none absolute inset-x-0 top-0" />
+      <div className="hero-beam pointer-events-none absolute" />
 
       <div className="site-shell relative pb-16 pt-14 sm:pt-20">
         {/* Status strip */}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="hero-reveal hero-reveal-1 flex flex-wrap items-center gap-x-3 gap-y-2">
           <span className="inline-flex items-center gap-2 border border-emerald/35 bg-emerald-dim px-2.5 py-1 font-mono text-[11px] font-medium tracking-wider text-emerald">
             <span className="live-pulse size-1.5 rounded-full bg-emerald" />
             {t.hero.statusTag}
@@ -33,17 +35,17 @@ export function Hero({ t }: { t: Dict }) {
         </div>
 
         {/* Headline */}
-        <h1 className="mt-6 text-3xl font-semibold tracking-tight text-ink sm:text-5xl lg:text-[54px] lg:leading-[1.1]">
+        <h1 className="hero-reveal hero-reveal-2 mt-6 text-3xl font-semibold tracking-tight text-ink sm:text-5xl lg:text-[54px] lg:leading-[1.1]">
           {t.hero.titleLead}
-          <span className="text-cyan">{t.hero.titleAccent}</span>
+          <span className="hero-title-accent text-cyan">{t.hero.titleAccent}</span>
         </h1>
 
-        <p className="mt-5 text-base leading-relaxed text-muted sm:text-lg">
+        <p className="hero-reveal hero-reveal-3 mt-5 text-base leading-relaxed text-muted sm:text-lg">
           {t.hero.sub}
         </p>
 
         {/* Actions */}
-        <div className="mt-8 flex flex-wrap items-center gap-3">
+        <div className="hero-reveal hero-reveal-4 mt-8 flex flex-wrap items-center gap-3">
           <a
             href={primaryHref}
             className="inline-flex items-center gap-2 bg-cyan px-5 py-2.5 font-mono text-xs font-semibold tracking-wide text-bg transition hover:brightness-110"
@@ -66,7 +68,7 @@ export function Hero({ t }: { t: Dict }) {
         </div>
 
         {/* Live App Frame with Dark / Light Theme Toggle */}
-        <div className="mt-12 border border-line-strong bg-surface">
+        <div className="hero-preview hero-reveal hero-reveal-5 mt-12 border border-line-strong bg-surface">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-surface-2 px-4 py-2.5">
             <div className="flex items-center gap-2.5">
               <div className="flex items-center gap-1.5" aria-hidden="true">
@@ -109,11 +111,12 @@ export function Hero({ t }: { t: Dict }) {
 
           <div className="relative bg-bg">
             <img
+              key={shotSrc}
               src={shotSrc}
               alt={shotAlt}
               width={1160}
               height={700}
-              className="block h-auto w-full"
+              className="hero-shot block h-auto w-full"
             />
           </div>
 
@@ -131,7 +134,7 @@ export function Hero({ t }: { t: Dict }) {
               return (
                 <div
                   key={cell.label}
-                  className={`min-w-0 border-b border-line p-4 sm:border-b-0 ${
+                  className={`hero-ribbon-cell min-w-0 border-b border-line p-4 sm:border-b-0 ${
                     idx > 0 ? 'sm:border-l sm:border-line' : ''
                   } ${idx % 2 === 1 ? 'border-l border-line sm:border-l' : ''} ${
                     idx === t.hero.ribbon.length - 1 ? 'col-span-2 sm:col-span-1' : ''
