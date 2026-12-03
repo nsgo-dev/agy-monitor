@@ -19,7 +19,7 @@ export function Hero({ t }: { t: Dict }) {
       <div className="flight-grid pointer-events-none absolute inset-0 opacity-70" />
       <div className="hero-radial pointer-events-none absolute inset-0" />
 
-      <div className="relative mx-auto max-w-6xl px-4 pb-16 pt-14 sm:px-6 sm:pt-20">
+      <div className="relative mx-auto w-full px-4 pb-16 pt-14 sm:px-6 sm:pt-20">
         {/* Status strip */}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <span className="inline-flex items-center gap-2 border border-emerald/35 bg-emerald-dim px-2.5 py-1 font-mono text-[11px] font-medium tracking-wider text-emerald">
@@ -33,12 +33,12 @@ export function Hero({ t }: { t: Dict }) {
         </div>
 
         {/* Headline */}
-        <h1 className="mt-6 max-w-5xl text-3xl font-semibold tracking-tight text-ink sm:text-5xl lg:text-[54px] lg:leading-[1.1]">
+        <h1 className="mt-6 text-3xl font-semibold tracking-tight text-ink sm:text-5xl lg:text-[54px] lg:leading-[1.1]">
           {t.hero.titleLead}
           <span className="text-cyan">{t.hero.titleAccent}</span>
         </h1>
 
-        <p className="mt-5 max-w-2xl text-base leading-relaxed text-muted sm:text-lg">
+        <p className="mt-5 text-base leading-relaxed text-muted sm:text-lg">
           {t.hero.sub}
         </p>
 

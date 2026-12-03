@@ -4,7 +4,7 @@ import { Mark } from './Mark'
 export function Footer({ t, lang }: { t: Dict; lang: Lang }) {
   return (
     <footer className="bg-bg py-10">
-      <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 px-4 sm:flex-row sm:items-center sm:px-6">
+      <div className="flex w-full flex-col items-start justify-between gap-6 px-4 sm:flex-row sm:items-center sm:px-6">
         <div className="flex items-center gap-3">
           <Mark className="size-6" />
           <div>

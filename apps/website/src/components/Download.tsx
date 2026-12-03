@@ -47,14 +47,14 @@ export function Download({ t }: { t: Dict }) {
 
   return (
     <section id="download" className="border-b border-line bg-surface py-20">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+      <div className="mx-auto w-full px-4 sm:px-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="font-mono text-xs tracking-widest text-cyan">{t.download.eyebrow}</p>
             <h2 className="mt-2.5 text-2xl font-semibold tracking-tight text-ink sm:text-4xl">
               {t.download.title}
             </h2>
-            <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted sm:text-base">{t.download.sub}</p>
+            <p className="mt-3 text-sm leading-relaxed text-muted sm:text-base">{t.download.sub}</p>
           </div>
           <a
             href={release?.pageUrl ?? RELEASES_URL}
