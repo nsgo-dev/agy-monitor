@@ -47,7 +47,7 @@ export function Download({ t }: { t: Dict }) {
 
   return (
     <section id="download" className="border-b border-line bg-surface py-20">
-      <div className="mx-auto w-full px-4 sm:px-6">
+      <div className="site-shell">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="font-mono text-xs tracking-widest text-cyan">{t.download.eyebrow}</p>
