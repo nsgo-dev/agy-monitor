@@ -4,6 +4,7 @@ All notable changes to Antigravity Monitor are documented in this file.
 
 ## [Unreleased]
 
+- Added complete website SEO metadata, JSON-LD software and website schemas, robots.txt, sitemap.xml, and a web app manifest.
 - Added Japanese, Spanish, French, and German website locales with dedicated prerendered routes and a language picker.
 - Bound the official website to `agy-monitor.nsgo.dev` and updated canonical metadata and release signing links.
 
