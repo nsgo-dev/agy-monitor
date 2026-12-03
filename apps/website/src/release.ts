@@ -27,25 +27,31 @@ export interface LatestRelease {
 }
 
 function pickMacAsset(assets: GitHubAsset[]): ReleaseAsset | null {
-  const mac = assets.filter((a) => !/windows|win64|linux|\.exe$|\.msi$|\.deb$|\.rpm$|\.appimage$/i.test(a.name))
+  const mac = assets.filter((a) => !/windows|win64|linux|\.exe$|\.msi$|\.deb$|\.rpm$|\.appimage$|\.sha256$/i.test(a.name))
   const found =
+    mac.find((a) => /arm64\.dmg$/i.test(a.name)) ??
     mac.find((a) => /\.dmg$/i.test(a.name)) ??
     mac.find((a) => /\.zip$/i.test(a.name) && /mac|darwin|arm64/i.test(a.name))
   return found ? { name: found.name, url: found.browser_download_url } : null
 }
 
 function pickWinAsset(assets: GitHubAsset[]): ReleaseAsset | null {
+  const win = assets.filter((a) => !/\.sha256$/i.test(a.name))
   const found =
-    assets.find((a) => /windows|win/i.test(a.name) && /\.(exe|msi|zip)$/i.test(a.name)) ??
-    assets.find((a) => /\.(exe|msi)$/i.test(a.name))
+    win.find((a) => /windows-x64-setup\.exe$/i.test(a.name)) ??
+    win.find((a) => /windows|win/i.test(a.name) && /\.(exe|msi|zip)$/i.test(a.name)) ??
+    win.find((a) => /\.(exe|msi)$/i.test(a.name))
   return found ? { name: found.name, url: found.browser_download_url } : null
 }
 
 function pickLinuxAsset(assets: GitHubAsset[]): ReleaseAsset | null {
+  const lin = assets.filter((a) => !/\.(sha256|zsync)$/i.test(a.name))
   const found =
-    assets.find((a) => /\.appimage$/i.test(a.name)) ??
-    assets.find((a) => /\.deb$/i.test(a.name)) ??
-    assets.find((a) => /linux/i.test(a.name) && /\.(tar\.gz|pkg\.tar\.gz|rpm)$/i.test(a.name))
+    lin.find((a) => /linux-x64\.appimage$/i.test(a.name)) ??
+    lin.find((a) => /\.appimage$/i.test(a.name)) ??
+    lin.find((a) => /linux-x64\.deb$/i.test(a.name)) ??
+    lin.find((a) => /\.deb$/i.test(a.name)) ??
+    lin.find((a) => /linux/i.test(a.name) && /\.(tar\.gz|pkg\.tar\.gz|rpm)$/i.test(a.name))
   return found ? { name: found.name, url: found.browser_download_url } : null
 }
 

@@ -1,0 +1,367 @@
+name: Release
+
+# Builds signed installers for macOS (arm64 + x64), Windows (x64 + arm64), and Linux (x64 + arm64) from apps/monitor with nsgo build, and publishes them on GitHub Releases when a tag v<version> is pushed.
+#
+# Signing uses nsgo-dev organization secrets & variables:
+# - macOS: MACOS_CERTIFICATE (base64 PKCS#12), MACOS_CERTIFICATE_PASSWORD, vars.MACOS_SIGNING_IDENTITY, and Apple Notarization via APPSTORE_API_KEY_P8 (base64), APPSTORE_API_KEY_ID, APPSTORE_API_ISSUER_ID.
+# - Windows: Certum SimplySign via ssign (github.com/Le-Syl21/ssign, pinned rev) using CERTUM_EMAIL and CERTUM_OTP, verified with osslsigncode.
+# - Updates: NSGO_UPDATES_KEY signs appcast-<target>.xml matching updates.key in apps/monitor/nsgo.yaml.
+
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths: [.github/workflows/release.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  SSIGN_REV: 367bf7d3da14d5041d5e47f855ae2397b8028e33
+
+jobs:
+  checks:
+    name: Checks
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    name: Build (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: ${{ matrix.name == 'macOS' && 60 || 30 }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: macOS, os: macos-latest, targets: "macos_arm64,macos_x64", installers: ".dmg" }
+          - { name: Linux, os: ubuntu-latest, targets: "linux_x64,linux_arm64", installers: ".deb .pkg.tar.gz .AppImage .AppImage.zsync", scripts: true }
+          - { name: Windows, os: ubuntu-latest, targets: "windows_x64,windows_arm64", installers: "-setup.exe" }
+    defaults:
+      run:
+        working-directory: apps/monitor
+    env:
+      MACOS_SIGNING_IDENTITY: ${{ vars.MACOS_SIGNING_IDENTITY }}
+      TAGGED: ${{ startsWith(github.ref, 'refs/tags/') }}
+      CERTUM_SET: ${{ secrets.CERTUM_EMAIL != '' && secrets.CERTUM_OTP != '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check version and secrets
+        if: env.TAGGED == 'true'
+        env:
+          TAG: ${{ github.ref_name }}
+          HAS_UPDATES_KEY: ${{ secrets.NSGO_UPDATES_KEY != '' }}
+        run: |
+          version=$(sed -nE 's/^version: *"?([0-9.]+)"? *$/\1/p' nsgo.yaml)
+          if [ "$TAG" != "v$version" ]; then
+            echo "::error::The tag $TAG does not match version $version in apps/monitor/nsgo.yaml."
+            exit 1
+          fi
+          if ! ../../tools/release-notes.sh "$version" >/dev/null; then
+            echo "::error::CHANGELOG.md has no section for $version."
+            exit 1
+          fi
+          if [ "$HAS_UPDATES_KEY" != true ]; then
+            echo "::error::NSGO_UPDATES_KEY is not set, so installers cannot be signed for updates."
+            exit 1
+          fi
+
+      - name: Write release notes
+        id: notes
+        run: |
+          version=$(sed -nE 's/^version: *"?([0-9.]+)"? *$/\1/p' nsgo.yaml)
+          if ../../tools/release-notes.sh "$version" > "$RUNNER_TEMP/notes.md"; then
+            echo "file=$RUNNER_TEMP/notes.md" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install NSIS and osslsigncode
+        if: matrix.name == 'Windows'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends nsis osslsigncode
+
+      - name: Cache ssign
+        id: ssign-cache
+        if: matrix.name == 'Windows'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.local/ssign
+          key: ssign-${{ runner.os }}-${{ env.SSIGN_REV }}
+
+      - name: Build ssign
+        if: matrix.name == 'Windows' && steps.ssign-cache.outputs.cache-hit != 'true'
+        run: cargo install --locked --root ~/.local/ssign --git https://github.com/Le-Syl21/ssign --rev "$SSIGN_REV" ssign
+
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: apps/monitor/go.mod
+          cache-dependency-path: apps/monitor/go.sum
+
+      - name: Import macOS signing certificate and notary key
+        id: signing
+        if: matrix.name == 'macOS'
+        env:
+          MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          APPSTORE_API_KEY_P8: ${{ secrets.APPSTORE_API_KEY_P8 }}
+          APPSTORE_API_KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
+          APPSTORE_API_ISSUER_ID: ${{ secrets.APPSTORE_API_ISSUER_ID }}
+        run: |
+          for name in MACOS_SIGNING_IDENTITY MACOS_CERTIFICATE MACOS_CERTIFICATE_PASSWORD APPSTORE_API_KEY_P8 APPSTORE_API_KEY_ID APPSTORE_API_ISSUER_ID; do
+            if [ -z "${!name}" ]; then
+              if [ "$TAGGED" = true ]; then
+                echo "::error::$name is not set, so macOS packages cannot be signed and notarized."
+                exit 1
+              fi
+              echo "::warning::$name is not set; macOS packages will be signed ad hoc."
+              exit 0
+            fi
+          done
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          password="$(openssl rand -base64 24)"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          printf '%s' "$MACOS_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/certificate.p12"
+          security import "$RUNNER_TEMP/certificate.p12" -k "$keychain" -P "$MACOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          rm "$RUNNER_TEMP/certificate.p12"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" >/dev/null
+          # shellcheck disable=SC2046
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | xargs)
+          if ! security find-identity -v -p codesigning "$keychain" | grep -qF "\"$MACOS_SIGNING_IDENTITY\""; then
+            echo "::error::MACOS_CERTIFICATE does not hold $MACOS_SIGNING_IDENTITY."
+            exit 1
+          fi
+          key="$RUNNER_TEMP/notary-key.p8"
+          printf '%s' "$APPSTORE_API_KEY_P8" | base64 --decode > "$key"
+          chmod 600 "$key"
+          echo "keychain=$keychain" >> "$GITHUB_OUTPUT"
+          echo "notary-key=$key" >> "$GITHUB_OUTPUT"
+
+      - name: Build
+        env:
+          NAME: ${{ matrix.name }}
+          KEYCHAIN: ${{ steps.signing.outputs.keychain }}
+          NOTARY_KEY: ${{ steps.signing.outputs.notary-key }}
+          NOTARY_KEY_ID: ${{ steps.signing.outputs.notary-key != '' && secrets.APPSTORE_API_KEY_ID || '' }}
+          NOTARY_ISSUER: ${{ steps.signing.outputs.notary-key != '' && secrets.APPSTORE_API_ISSUER_ID || '' }}
+          CERTUM_EMAIL: ${{ matrix.name == 'Windows' && secrets.CERTUM_EMAIL || '' }}
+          CERTUM_OTP: ${{ matrix.name == 'Windows' && secrets.CERTUM_OTP || '' }}
+          TARGETS: ${{ matrix.targets }}
+          NOTES: ${{ steps.notes.outputs.file }}
+          NSGO_UPDATES_KEY: ${{ secrets.NSGO_UPDATES_KEY }}
+        run: |
+          args=()
+          if [ -n "$NOTES" ]; then
+            args+=(-release-notes "$NOTES")
+          fi
+          case $NAME in
+            macOS)
+              if [ -n "$KEYCHAIN" ]; then
+                args+=(-sign "$MACOS_SIGNING_IDENTITY")
+                export NSGO_NOTARY_KEY=$NOTARY_KEY NSGO_NOTARY_KEY_ID=$NOTARY_KEY_ID NSGO_NOTARY_ISSUER=$NOTARY_ISSUER
+              fi
+              ;;
+            Windows)
+              if [ -z "$CERTUM_EMAIL" ] || [ -z "$CERTUM_OTP" ]; then
+                if [ "$TAGGED" = true ]; then
+                  echo "::error::CERTUM_EMAIL or CERTUM_OTP is not set, so Windows files cannot be signed."
+                  exit 1
+                fi
+                echo "::warning::CERTUM_EMAIL or CERTUM_OTP is not set; Windows files will be unsigned."
+              else
+                export CERTUM_EMAIL CERTUM_OTP
+                args+=(-sign-command "flock '$RUNNER_TEMP/ssign.lock' '$HOME/.local/ssign/bin/ssign' -n 'Antigravity Monitor' -u https://github.com/$GITHUB_REPOSITORY %1")
+              fi
+              ;;
+          esac
+          go tool nsgo build -open=false -target "$TARGETS" -output "$RUNNER_TEMP/packages" "${args[@]}" .
+
+      - name: Check macOS signatures
+        if: steps.signing.outputs.keychain != ''
+        env:
+          TARGETS: ${{ matrix.targets }}
+        run: |
+          shopt -s nullglob
+          for target in ${TARGETS//,/ }; do
+            apps=("$RUNNER_TEMP"/packages/*-"$target"/*.app)
+            if [ "${#apps[@]}" -ne 1 ]; then
+              echo "::error::nsgo build made ${#apps[@]} apps for $target, not one"
+              exit 1
+            fi
+            codesign --verify --deep --strict --verbose=2 "${apps[0]}"
+            codesign -dvv "${apps[0]}" 2>&1 | grep -F "Authority=$MACOS_SIGNING_IDENTITY"
+            dmgs=("$RUNNER_TEMP"/packages/releases/*-"${target/_/-}".dmg)
+            if [ "${#dmgs[@]}" -ne 1 ]; then
+              echo "::error::nsgo build made ${#dmgs[@]} disk images for $target, not one"
+              exit 1
+            fi
+            xcrun stapler validate "${dmgs[0]}"
+            spctl --assess --type open --context context:primary-signature --verbose=2 "${dmgs[0]}"
+          done
+
+      - name: Check Windows signatures
+        if: matrix.name == 'Windows' && env.CERTUM_SET == 'true'
+        env:
+          TARGETS: ${{ matrix.targets }}
+        run: |
+          shopt -s nullglob globstar
+          for target in ${TARGETS//,/ }; do
+            dirs=("$RUNNER_TEMP"/packages/*-"$target")
+            installers=("$RUNNER_TEMP"/packages/releases/*-"${target/_/-}"-setup.exe)
+            if [ "${#dirs[@]}" -ne 1 ] || [ "${#installers[@]}" -ne 1 ]; then
+              echo "::error::nsgo build made ${#dirs[@]} app folders and ${#installers[@]} installers for $target, not one each"
+              exit 1
+            fi
+            for file in "${dirs[0]}"/**/*.exe "${dirs[0]}"/**/*.dll "${installers[0]}"; do
+              out=$(osslsigncode verify -in "$file" -CAfile /etc/ssl/certs/ca-certificates.crt -TSA-CAfile /etc/ssl/certs/ca-certificates.crt 2>&1) || {
+                printf '%s\n' "$out"
+                echo "::error::${file#"$RUNNER_TEMP"/packages/} carries no valid signature"
+                exit 1
+              }
+              if ! grep -q "Timestamp time:" <<<"$out"; then
+                echo "::error::${file#"$RUNNER_TEMP"/packages/} carries no timestamp"
+                exit 1
+              fi
+              subject=$(sed -nE '/^Signer.s certificate:/,/^$/{s/^[[:space:]]*Subject: *//p}' <<<"$out" | head -1)
+              echo "signed: ${file#"$RUNNER_TEMP"/packages/} by $subject"
+            done
+          done
+
+      - name: Collect packages
+        env:
+          TARGETS: ${{ matrix.targets }}
+          INSTALLERS: ${{ matrix.installers }}
+          SCRIPTS: ${{ matrix.scripts && 'true' || '' }}
+        run: |
+          cd "$RUNNER_TEMP/packages/releases"
+          shopt -s nullglob
+          read -ra suffixes <<<"$INSTALLERS"
+          for target in ${TARGETS//,/ }; do
+            for suffix in "${suffixes[@]}"; do
+              found=(*-"${target/_/-}$suffix")
+              if [ "${#found[@]}" -ne 1 ] || [ ! -f "${found[0]}.sha256" ]; then
+                echo "::error::nsgo build made ${#found[@]} files matching *-${target/_/-}$suffix, not one with its .sha256"
+                exit 1
+              fi
+            done
+            appcast=appcast-$target.xml
+            if [ "$TAGGED" = true ] && { [ ! -f "$appcast" ] || [ ! -f "$appcast.sha256" ] || ! grep -q 'sparkle:edSignature=' "$appcast"; }; then
+              echo "::error::nsgo build made no signed $appcast with its .sha256"
+              exit 1
+            fi
+          done
+          if [ -n "$SCRIPTS" ] && { [ ! -f install.sh ] || [ ! -f install.ps1 ]; }; then
+            echo "::error::nsgo build made no install.sh or install.ps1"
+            exit 1
+          fi
+          out=$RUNNER_TEMP/out
+          mkdir "$out"
+          for file in *; do
+            [ -f "$file" ] || continue
+            case $file in
+              install.sh | install.ps1) [ -n "$SCRIPTS" ] || continue ;;
+            esac
+            cp -- "$file" "$out/"
+          done
+          ls -lh "$out"
+
+      - name: Upload package artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-${{ matrix.name }}
+          path: ${{ runner.temp }}/out/
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Remove signing keychain and notary key
+        if: always() && steps.signing.outputs.keychain != ''
+        env:
+          KEYCHAIN: ${{ steps.signing.outputs.keychain }}
+          NOTARY_KEY: ${{ steps.signing.outputs.notary-key }}
+        run: |
+          rm -f "$NOTARY_KEY"
+          security delete-keychain "$KEYCHAIN"
+
+  publish:
+    name: Publish
+    needs: [checks, build]
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: release-*
+          path: ${{ runner.temp }}/packages
+          merge-multiple: true
+
+      - name: Check checksums
+        working-directory: ${{ runner.temp }}/packages
+        run: |
+          for sum in *.sha256; do
+            expected=$(cut -d' ' -f1 "$sum")
+            actual=$(sha256sum "${sum%.sha256}" | cut -d' ' -f1)
+            if [ "$expected" != "$actual" ]; then
+              echo "::error::${sum%.sha256} does not match its .sha256"
+              exit 1
+            fi
+          done
+
+      - name: Write release body
+        working-directory: ${{ runner.temp }}/packages
+        run: |
+          version=${TAG#v}
+          base="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG"
+          latest="https://github.com/$GITHUB_REPOSITORY/releases/latest/download"
+          link() {
+            local files
+            mapfile -t files < <(compgen -G "*-$1")
+            if [ "${#files[@]}" -ne 1 ]; then
+              echo "::error::The release has ${#files[@]} files matching *-$1, not one" >&2
+              exit 1
+            fi
+            printf '[%s](%s/%s)' "$2" "$base" "${files[0]}"
+          }
+          mac_arm=$(link macos-arm64.dmg 'Apple silicon (.dmg)')
+          mac_x64=$(link macos-x64.dmg 'Intel (.dmg)')
+          win_x64=$(link windows-x64-setup.exe 'x64 installer (.exe)')
+          win_arm=$(link windows-arm64-setup.exe 'arm64 installer (.exe)')
+          lin_x64_deb=$(link linux-x64.deb '.deb')
+          lin_x64_arch=$(link linux-x64.pkg.tar.gz 'Arch')
+          lin_x64_app=$(link linux-x64.AppImage 'AppImage')
+          lin_arm_deb=$(link linux-arm64.deb '.deb')
+          lin_arm_arch=$(link linux-arm64.pkg.tar.gz 'Arch')
+          lin_arm_app=$(link linux-arm64.AppImage 'AppImage')
+          {
+            echo "## Download"
+            echo
+            echo "| System | Download |"
+            echo "| --- | --- |"
+            echo "| macOS | $mac_arm · $mac_x64 |"
+            echo "| Windows | $win_x64 · $win_arm |"
+            echo "| Linux x64 | $lin_x64_deb · $lin_x64_arch · $lin_x64_app |"
+            echo "| Linux arm64 | $lin_arm_deb · $lin_arm_arch · $lin_arm_app |"
+            echo
+            echo "Or install with one line: \`curl -fsSL $latest/install.sh | sh\` on macOS and Linux, \`irm $latest/install.ps1 | iex\` in Windows PowerShell. Every file has its SHA-256 digest beside it."
+            echo
+            echo "## Changes"
+            echo
+            "$GITHUB_WORKSPACE/tools/release-notes.sh" "$version"
+          } > "$RUNNER_TEMP/notes.md"
+          cat "$RUNNER_TEMP/notes.md"
+
+      - name: Publish release
+        run: tools/publish-release.sh "$TAG" "$RUNNER_TEMP/notes.md" "$RUNNER_TEMP/packages"
