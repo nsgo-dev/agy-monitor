@@ -3,7 +3,7 @@ import type { Dict } from '../i18n'
 export function Architecture({ t }: { t: Dict }) {
   return (
     <section id="architecture" className="border-b border-line bg-bg py-20">
-      <div className="mx-auto w-full px-4 sm:px-6">
+      <div className="site-shell">
         <p className="font-mono text-xs tracking-widest text-emerald">{t.architecture.eyebrow}</p>
         <h2 className="mt-2.5 text-2xl font-semibold tracking-tight text-ink sm:text-4xl">
           {t.architecture.title}

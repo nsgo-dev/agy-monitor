@@ -8,7 +8,7 @@ export function ViewsShowcase({ t }: { t: Dict }) {
 
   return (
     <section id="views" className="border-b border-line bg-bg py-20">
-      <div className="mx-auto w-full px-4 sm:px-6">
+      <div className="site-shell">
         <p className="font-mono text-xs tracking-widest text-cyan">{t.views.eyebrow}</p>
         <h2 className="mt-2.5 text-2xl font-semibold tracking-tight text-ink sm:text-4xl">
           {t.views.title}

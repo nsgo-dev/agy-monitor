@@ -19,7 +19,7 @@ export function Hero({ t }: { t: Dict }) {
       <div className="flight-grid pointer-events-none absolute inset-0 opacity-70" />
       <div className="hero-radial pointer-events-none absolute inset-0" />
 
-      <div className="relative mx-auto w-full px-4 pb-16 pt-14 sm:px-6 sm:pt-20">
+      <div className="site-shell relative pb-16 pt-14 sm:pt-20">
         {/* Status strip */}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <span className="inline-flex items-center gap-2 border border-emerald/35 bg-emerald-dim px-2.5 py-1 font-mono text-[11px] font-medium tracking-wider text-emerald">

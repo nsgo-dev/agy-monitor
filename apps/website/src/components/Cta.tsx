@@ -5,7 +5,7 @@ export function Cta({ t }: { t: Dict }) {
   return (
     <section className="relative overflow-hidden border-b border-line bg-surface py-20">
       <div className="flight-grid pointer-events-none absolute inset-0 opacity-50" />
-      <div className="relative mx-auto w-full px-4 text-center sm:px-6">
+      <div className="site-shell relative text-center">
         <h2 className="text-2xl font-semibold tracking-tight text-ink sm:text-4xl">{t.cta.title}</h2>
         <p className="mx-auto mt-3 text-sm leading-relaxed text-muted sm:text-base">{t.cta.sub}</p>
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
