@@ -8,12 +8,12 @@ export function ViewsShowcase({ t }: { t: Dict }) {
 
   return (
     <section id="views" className="border-b border-line bg-bg py-20">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+      <div className="mx-auto w-full px-4 sm:px-6">
         <p className="font-mono text-xs tracking-widest text-cyan">{t.views.eyebrow}</p>
-        <h2 className="mt-2.5 max-w-2xl text-2xl font-semibold tracking-tight text-ink sm:text-4xl">
+        <h2 className="mt-2.5 text-2xl font-semibold tracking-tight text-ink sm:text-4xl">
           {t.views.title}
         </h2>
-        <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted sm:text-base">{t.views.sub}</p>
+        <p className="mt-3 text-sm leading-relaxed text-muted sm:text-base">{t.views.sub}</p>
 
         {/* Segmented Command Bar Tabs */}
         <div
@@ -76,7 +76,7 @@ export function ViewsShowcase({ t }: { t: Dict }) {
           >
             <div
               className={`overflow-hidden border border-line-strong bg-surface ${
-                active.portrait ? 'w-full max-w-[336px] rounded-xl shadow-2xl' : 'w-full'
+                  active.portrait ? 'w-full rounded-xl shadow-2xl' : 'w-full'
               }`}
             >
               <img

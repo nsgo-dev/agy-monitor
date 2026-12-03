@@ -8,7 +8,7 @@ export function NotFound() {
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-bg px-6 text-center text-ink">
-      <div className="max-w-md border border-line bg-surface p-8">
+      <div className="w-full border border-line bg-surface p-8">
         <p className="font-mono text-xs tracking-widest text-rose">{t.code}</p>
         <h1 className="mt-3 text-2xl font-semibold tracking-tight">{t.title}</h1>
         <p className="mt-3 text-sm leading-relaxed text-muted">{t.body}</p>

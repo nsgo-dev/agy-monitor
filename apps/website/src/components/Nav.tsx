@@ -8,7 +8,7 @@ export function Nav({ t, lang }: { t: Dict; lang: Lang }) {
     <header className="sticky top-0 z-40 border-b border-line bg-bg/90 backdrop-blur-md">
       <nav
         aria-label={t.nav.aria}
-        className="mx-auto flex h-[52px] max-w-6xl items-center justify-between gap-4 px-4 sm:px-6"
+        className="flex h-[52px] w-full items-center justify-between gap-4 px-4 sm:px-6"
       >
         <Link
           to={LANG_PATH[lang]}
