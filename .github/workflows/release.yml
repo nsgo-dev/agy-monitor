@@ -175,7 +175,7 @@ jobs:
                 echo "::warning::CERTUM_EMAIL or CERTUM_OTP is not set; Windows files will be unsigned."
               else
                 export CERTUM_EMAIL CERTUM_OTP
-                args+=(-sign-command "flock '$RUNNER_TEMP/ssign.lock' '$HOME/.local/ssign/bin/ssign' -n 'Antigravity Monitor' -u https://github.com/$GITHUB_REPOSITORY %1")
+                args+=(-sign-command "flock '$RUNNER_TEMP/ssign.lock' '$HOME/.local/ssign/bin/ssign' -n 'Antigravity Monitor' -u https://agy-monitor.nsgo.dev %1")
               fi
               ;;
           esac

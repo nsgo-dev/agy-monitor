@@ -59,6 +59,8 @@ go tool nsgo build -target linux_x64 -jobs 1
 
 ### Official Website (`apps/website`)
 
+The published site is available at [agy-monitor.nsgo.dev](https://agy-monitor.nsgo.dev).
+
 ```bash
 cd apps/website
 bun install

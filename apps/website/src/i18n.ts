@@ -5,7 +5,7 @@ export const BASE_URL = rawBase.endsWith('/') ? rawBase : `${rawBase}/`
 export const BASE_PATH = BASE_URL === '/' ? '' : BASE_URL.slice(0, -1)
 
 const envOrigin = (import.meta.env.VITE_SITE_URL as string | undefined)?.trim().replace(/\/+$/, '')
-export const SITE_URL = envOrigin ? `${envOrigin}${BASE_PATH}` : 'https://nsgo-dev.github.io/agy-monitor'
+export const SITE_URL = envOrigin ? `${envOrigin}${BASE_PATH}` : 'https://agy-monitor.nsgo.dev'
 
 export const REPO_URL = 'https://github.com/nsgo-dev/agy-monitor'
 export const RELEASES_URL = `${REPO_URL}/releases`
