@@ -4,6 +4,7 @@ All notable changes to Antigravity Monitor are documented in this file.
 
 ## [Unreleased]
 
+- Added layered Hero motion with grid drift, scanning beam, staggered content entrance, preview lift, telemetry ribbon reveals, and reduced-motion support.
 - Restored generous responsive gutters after widening website sections to the full viewport.
 - Removed restrictive max-width classes from website content sections so the layout uses the available viewport width.
 - Added complete website SEO metadata, JSON-LD software and website schemas, robots.txt, sitemap.xml, and a web app manifest.
