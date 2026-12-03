@@ -4,6 +4,8 @@ All notable changes to Antigravity Monitor are documented in this file.
 
 ## [Unreleased]
 
+- Bound the official website to `agy-monitor.nsgo.dev` and updated canonical metadata and release signing links.
+
 ## [1.1.5] - 2026-12-03
 
 - Redesigned desktop interface into **Obsidian Flight Deck** (Dark default + Braun Architectural Light theme):

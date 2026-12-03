@@ -59,6 +59,8 @@ go tool nsgo build -target linux_x64 -jobs 1
 
 ### 官网（`apps/website`）
 
+发布站点位于 [agy-monitor.nsgo.dev](https://agy-monitor.nsgo.dev)。
+
 ```bash
 cd apps/website
 bun install
