@@ -1,10 +1,7 @@
-import { Link } from '@tanstack/react-router'
-import { LANG_PATH, NSGO_URL, RELEASES_URL, REPO_URL, type Dict, type Lang } from '../i18n'
+import { LANG_LABEL, LANG_PATH, LANGS, NSGO_URL, RELEASES_URL, REPO_URL, type Dict, type Lang } from '../i18n'
 import { Mark } from './Mark'
 
 export function Footer({ t, lang }: { t: Dict; lang: Lang }) {
-  const other: Lang = lang === 'en' ? 'zh' : 'en'
-
   return (
     <footer className="bg-bg py-10">
       <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 px-4 sm:flex-row sm:items-center sm:px-6">
@@ -28,9 +25,17 @@ export function Footer({ t, lang }: { t: Dict; lang: Lang }) {
           <a href={NSGO_URL} target="_blank" rel="noreferrer" className="transition hover:text-cyan">
             {t.footer.nsgo}
           </a>
-          <Link to={LANG_PATH[other]} className="text-ink-2 transition hover:text-cyan">
-            {t.footer.switchLang}
-          </Link>
+          <span className="text-subtle">{t.footer.switchLang}</span>
+          {LANGS.map((option) => (
+            <a
+              key={option}
+              href={LANG_PATH[option]}
+              aria-current={option === lang ? 'page' : undefined}
+              className={`transition hover:text-cyan ${option === lang ? 'text-cyan' : 'text-ink-2'}`}
+            >
+              {LANG_LABEL[option]}
+            </a>
+          ))}
         </div>
       </div>
     </footer>

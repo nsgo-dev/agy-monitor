@@ -1,4 +1,5 @@
-export type Lang = 'en' | 'zh'
+export type Lang = 'en' | 'zh' | 'ja' | 'es' | 'fr' | 'de'
+export const LANGS: readonly Lang[] = ['en', 'zh', 'ja', 'es', 'fr', 'de']
 
 const rawBase = import.meta.env.BASE_URL ?? '/'
 export const BASE_URL = rawBase.endsWith('/') ? rawBase : `${rawBase}/`
@@ -11,9 +12,25 @@ export const REPO_URL = 'https://github.com/nsgo-dev/agy-monitor'
 export const RELEASES_URL = `${REPO_URL}/releases`
 export const NSGO_URL = 'https://github.com/nsgo-dev/nsgo'
 
-export const LANG_PATH: Record<Lang, string> = { en: '/', zh: '/zh/' }
-export const HTML_LANG: Record<Lang, string> = { en: 'en', zh: 'zh-CN' }
-export const OG_LOCALE: Record<Lang, string> = { en: 'en_US', zh: 'zh_CN' }
+export const LANG_PATH: Record<Lang, string> = { en: '/', zh: '/zh/', ja: '/ja/', es: '/es/', fr: '/fr/', de: '/de/' }
+export const HTML_LANG: Record<Lang, string> = { en: 'en', zh: 'zh-CN', ja: 'ja', es: 'es', fr: 'fr', de: 'de' }
+export const OG_LOCALE: Record<Lang, string> = {
+  en: 'en_US',
+  zh: 'zh_CN',
+  ja: 'ja_JP',
+  es: 'es_ES',
+  fr: 'fr_FR',
+  de: 'de_DE',
+}
+export const LANG_LABEL: Record<Lang, string> = { en: 'EN', zh: '中文', ja: '日本語', es: 'ES', fr: 'FR', de: 'DE' }
+export const LANG_NAME: Record<Lang, string> = {
+  en: 'English',
+  zh: '简体中文',
+  ja: '日本語',
+  es: 'Español',
+  fr: 'Français',
+  de: 'Deutsch',
+}
 
 export function asset(path: string): string {
   return `${BASE_URL}${path.replace(/^\/+/, '')}`
@@ -21,7 +38,8 @@ export function asset(path: string): string {
 
 export function langFromPath(pathname: string): Lang {
   const trimmed = BASE_PATH && pathname.startsWith(BASE_PATH) ? pathname.slice(BASE_PATH.length) : pathname
-  return trimmed === '/zh' || trimmed.startsWith('/zh/') ? 'zh' : 'en'
+  const segment = trimmed.split('/').filter(Boolean)[0]
+  return segment && LANGS.includes(segment as Lang) ? (segment as Lang) : 'en'
 }
 
 export interface FeatureItem {
@@ -151,8 +169,7 @@ export interface Dict {
   }
 }
 
-export const DICTS: Record<Lang, Dict> = {
-  en: {
+const englishDict: Dict = {
     meta: {
       title: 'Antigravity Monitor — Local Telemetry Cockpit & Pulse Tray HUD',
       description:
@@ -394,8 +411,9 @@ export const DICTS: Record<Lang, Dict> = {
       body: 'The telemetry path you requested does not exist. Return to the main flight deck.',
       back: 'Return Home',
     },
-  },
-  zh: {
+}
+
+const chineseDict: Dict = {
     meta: {
       title: 'Antigravity Monitor — 本地多 Agent 遥测控制台与 Pulse 托盘 HUD',
       description:
@@ -637,5 +655,135 @@ export const DICTS: Record<Lang, Dict> = {
       body: '你访问的页面不存在，点击下方按钮返回主驾驶舱。',
       back: '返回首页',
     },
+  }
+
+type DeepPartial<T> = {
+  [K in keyof T]?: T[K] extends readonly (infer U)[]
+    ? readonly DeepPartial<U>[]
+    : T[K] extends object
+      ? DeepPartial<T[K]>
+      : T[K]
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function mergeLocale(base: Dict, overrides: DeepPartial<Dict>): Dict {
+  const merge = (left: unknown, right: unknown): unknown => {
+    if (right === undefined) return left
+    if (Array.isArray(right)) return right
+    if (isRecord(left) && isRecord(right)) {
+      const result: Record<string, unknown> = { ...left }
+      for (const [key, value] of Object.entries(right)) result[key] = merge(result[key], value)
+      return result
+    }
+    return right
+  }
+  return merge(base, overrides) as Dict
+}
+
+const japaneseDict = mergeLocale(englishDict, {
+  meta: {
+    title: 'Antigravity Monitor — ローカルテレメトリーコックピットと Pulse トレイ HUD',
+    description: 'ローカル Antigravity マルチエージェントセッションを監視する、純 Go・ゼロ CGO のネイティブテレメトリーツール。',
   },
+  nav: {
+    views: 'ビュー', features: '機能', architecture: 'アーキテクチャ', download: 'ダウンロード', faq: 'FAQ',
+    langLabel: '言語', langName: '言語を選択', cta: 'アプリを取得',
+  },
+  hero: {
+    titleLead: 'ローカル Antigravity スウォームの', titleAccent: 'ミッションコントロール。',
+    sub: '数百のサブエージェントのコンテキスト使用率、10 分間の消費速度、キャッシュ節約、モデル別 TPS をリアルタイムに確認できます。',
+    primary: '最新版をダウンロード', secondary: 'GitHub を見る', themeDark: 'Obsidian ダーク', themeLight: 'Braun ライト',
+  },
+  views: { eyebrow: '4 つの専用デッキ', title: '無駄なサイドバーをなくし、すべてのピクセルを活用。', sub: '統合された 46px のトップコマンドバーで、ワークフローごとの画面を最大化します。' },
+  features: { eyebrow: '精密エンジニアリング', title: '航空計器のように設計。', sub: '長時間のマルチエージェント実行で必要な指標だけを表示します。' },
+  architecture: { eyebrow: 'ローカル優先のパイプライン', title: 'クラウドなし、プロキシなし、純粋なローカルテレメトリー。', sub: 'API キーや CLI に触れず、ローカルの Antigravity ストレージを読み取り専用で監視します。' },
+  download: { eyebrow: 'インストールと実行', title: 'macOS、Windows、Linux に対応。', sub: 'GitHub Releases からパッケージを取得するか、固定された NSGo ツールチェーンでソースから実行できます。', latestLabel: '最新版', openReleases: 'すべてのリリースを見る', sourceTitle: 'またはソースから実行', copyLabel: 'コピー', copiedLabel: 'コピーしました' },
+  faq: { eyebrow: 'よくある質問', title: 'よくある質問。' },
+  cta: { title: 'すべてのトークン、エージェント、ボトルネックをリアルタイムで把握。', sub: 'MIT ライセンスのオープンソース。ローカルエージェント運用のための NSGo アプリです。', primary: '最新版をダウンロード', secondary: 'GitHub で Star' },
+  footer: { builtWith: 'NSGo で構築 · Pure Go、Zero CGO', license: 'MIT ライセンス', github: 'GitHub', releases: 'リリース', nsgo: 'NSGo フレームワーク', switchLang: '言語' },
+  notFound: { code: '404 · SIGNAL LOST', title: 'このデッキにルートがありません。', body: '指定されたテレメトリーパスは存在しません。メインデッキに戻ってください。', back: 'ホームに戻る' },
+})
+
+const spanishDict = mergeLocale(englishDict, {
+  meta: {
+    title: 'Antigravity Monitor — Consola de telemetría local y HUD Pulse',
+    description: 'Monitor nativo de telemetría, escrito en Go puro y sin CGO, para sesiones locales multiagente de Antigravity.',
+  },
+  nav: {
+    views: 'Vistas', features: 'Funciones', architecture: 'Arquitectura', download: 'Descargar', faq: 'FAQ',
+    langLabel: 'Idioma', langName: 'Elegir idioma', cta: 'Obtener app',
+  },
+  hero: {
+    titleLead: 'Control de misión para ', titleAccent: 'enjambres Antigravity locales.',
+    sub: 'Observa en tiempo real la presión de contexto, el consumo de 10 minutos, el ahorro de caché y el TPS por modelo en cientos de subagentes.',
+    primary: 'Descargar última versión', secondary: 'Ver en GitHub', themeDark: 'Obsidian oscuro', themeLight: 'Braun claro',
+  },
+  views: { eyebrow: 'CUATRO PANELES ESPECIALIZADOS', title: 'Sin barras laterales innecesarias. Cada píxel cuenta.', sub: 'Una barra de comandos superior unificada de 46px deja todo el espacio para cada flujo de trabajo.' },
+  features: { eyebrow: 'INGENIERÍA DE PRECISIÓN', title: 'Diseñado como un instrumento de aviónica.', sub: 'Cada métrica responde a una pregunta operativa durante ejecuciones multiagente prolongadas.' },
+  architecture: { eyebrow: 'FLUJO LOCAL', title: 'Sin nube, sin proxy, telemetría totalmente local.', sub: 'Antigravity Monitor observa el almacenamiento local de Antigravity en modo solo lectura.' },
+  download: { eyebrow: 'INSTALAR Y EJECUTAR', title: 'Listo para macOS, Windows y Linux.', sub: 'Descarga paquetes desde GitHub Releases o ejecuta el código fuente con la CLI de NSGo fijada.', latestLabel: 'Última versión', openReleases: 'Ver todos los lanzamientos', sourceTitle: 'O ejecuta desde el código fuente', copyLabel: 'Copiar', copiedLabel: 'Copiado' },
+  faq: { eyebrow: 'PREGUNTAS', title: 'Preguntas frecuentes.' },
+  cta: { title: 'Ve cada token, agente y cuello de botella en tiempo real.', sub: 'Código abierto bajo licencia MIT. Creado con NSGo para equipos que ejecutan agentes locales.', primary: 'Descargar última versión', secondary: 'Dar Star en GitHub' },
+  footer: { builtWith: 'Creado con NSGo · Go puro, Zero CGO', license: 'Licencia MIT', github: 'GitHub', releases: 'Lanzamientos', nsgo: 'Framework NSGo', switchLang: 'Idioma' },
+  notFound: { code: '404 · SEÑAL PERDIDA', title: 'Ruta no encontrada en este panel.', body: 'La ruta de telemetría solicitada no existe. Vuelve al panel principal.', back: 'Volver al inicio' },
+})
+
+const frenchDict = mergeLocale(englishDict, {
+  meta: {
+    title: 'Antigravity Monitor — Cockpit de télémétrie locale et HUD Pulse',
+    description: 'Moniteur natif de télémétrie en Go pur, sans CGO, pour les sessions locales multi-agents Antigravity.',
+  },
+  nav: {
+    views: 'Vues', features: 'Fonctionnalités', architecture: 'Architecture', download: 'Télécharger', faq: 'FAQ',
+    langLabel: 'Langue', langName: 'Choisir une langue', cta: 'Obtenir l’app',
+  },
+  hero: {
+    titleLead: 'Le centre de contrôle des ', titleAccent: 'essaims Antigravity locaux.',
+    sub: 'Suivez en temps réel la pression du contexte, la consommation sur 10 minutes, les économies de cache et le TPS par modèle pour des centaines de sous-agents.',
+    primary: 'Télécharger la dernière version', secondary: 'Voir sur GitHub', themeDark: 'Obsidian sombre', themeLight: 'Braun clair',
+  },
+  views: { eyebrow: 'QUATRE PANNEAUX SPÉCIALISÉS', title: 'Aucune barre latérale superflue. Chaque pixel compte.', sub: 'Une barre de commande supérieure unifiée de 46px libère tout l’espace pour chaque flux de travail.' },
+  features: { eyebrow: 'INGÉNIERIE DE PRÉCISION', title: 'Conçu comme un instrument avionique.', sub: 'Chaque métrique répond à une question opérationnelle pendant les longues exécutions multi-agents.' },
+  architecture: { eyebrow: 'PIPELINE LOCAL', title: 'Sans cloud, sans proxy, télémétrie purement locale.', sub: 'Antigravity Monitor observe le stockage local Antigravity en lecture seule.' },
+  download: { eyebrow: 'INSTALLER ET EXÉCUTER', title: 'Prêt pour macOS, Windows et Linux.', sub: 'Téléchargez les paquets depuis GitHub Releases ou lancez le code source avec la CLI NSGo verrouillée.', latestLabel: 'Dernière version', openReleases: 'Voir toutes les versions', sourceTitle: 'Ou exécuter depuis les sources', copyLabel: 'Copier', copiedLabel: 'Copié' },
+  faq: { eyebrow: 'QUESTIONS', title: 'Questions fréquentes.' },
+  cta: { title: 'Visualisez chaque token, agent et goulot d’étranglement en temps réel.', sub: 'Open source sous licence MIT. Construit avec NSGo pour les équipes qui exécutent des agents locaux.', primary: 'Télécharger la dernière version', secondary: 'Mettre une Star sur GitHub' },
+  footer: { builtWith: 'Construit avec NSGo · Go pur, Zero CGO', license: 'Licence MIT', github: 'GitHub', releases: 'Versions', nsgo: 'Framework NSGo', switchLang: 'Langue' },
+  notFound: { code: '404 · SIGNAL PERDU', title: 'Route introuvable sur ce panneau.', body: 'Le chemin de télémétrie demandé n’existe pas. Revenez au cockpit principal.', back: 'Retour à l’accueil' },
+})
+
+const germanDict = mergeLocale(englishDict, {
+  meta: {
+    title: 'Antigravity Monitor — Lokales Telemetrie-Cockpit und Pulse-HUD',
+    description: 'Nativer Telemetrie-Monitor in purem Go ohne CGO für lokale Antigravity-Multi-Agent-Sitzungen.',
+  },
+  nav: {
+    views: 'Ansichten', features: 'Funktionen', architecture: 'Architektur', download: 'Download', faq: 'FAQ',
+    langLabel: 'Sprache', langName: 'Sprache auswählen', cta: 'App holen',
+  },
+  hero: {
+    titleLead: 'Missionskontrolle für lokale ', titleAccent: 'Antigravity-Schwärme.',
+    sub: 'Kontextdruck, 10-Minuten-Verbrauch, Cache-Ersparnis und TPS pro Modell für Hunderte von Subagenten in Echtzeit beobachten.',
+    primary: 'Neueste Version laden', secondary: 'Auf GitHub ansehen', themeDark: 'Obsidian dunkel', themeLight: 'Braun hell',
+  },
+  views: { eyebrow: 'VIER SPEZIALISIERTE DECKS', title: 'Keine überladene Seitenleiste. Jeder Pixel zählt.', sub: 'Eine einheitliche 46px-Befehlsleiste schafft Platz für jeden Arbeitsablauf.' },
+  features: { eyebrow: 'PRÄZISIONSENGINEERING', title: 'Wie ein Avionik-Instrument entwickelt.', sub: 'Jede Metrik beantwortet eine operative Frage bei langen Multi-Agent-Läufen.' },
+  architecture: { eyebrow: 'LOKALER PIPELINE', title: 'Keine Cloud, kein Proxy, reine lokale Telemetrie.', sub: 'Antigravity Monitor beobachtet den lokalen Antigravity-Speicher schreibgeschützt.' },
+  download: { eyebrow: 'INSTALLIEREN UND AUSFÜHREN', title: 'Bereit für macOS, Windows und Linux.', sub: 'Pakete aus GitHub Releases laden oder den Quellcode mit der festgelegten NSGo-CLI ausführen.', latestLabel: 'Neueste Version', openReleases: 'Alle Releases ansehen', sourceTitle: 'Oder direkt aus dem Quellcode ausführen', copyLabel: 'Kopieren', copiedLabel: 'Kopiert' },
+  faq: { eyebrow: 'FRAGEN', title: 'Häufige Fragen.' },
+  cta: { title: 'Jeden Token, Agenten und Engpass in Echtzeit sehen.', sub: 'Open Source unter MIT-Lizenz. Mit NSGo für Teams entwickelt, die lokale Agenten ausführen.', primary: 'Neueste Version laden', secondary: 'Auf GitHub einen Stern geben' },
+  footer: { builtWith: 'Mit NSGo gebaut · Pure Go, Zero CGO', license: 'MIT-Lizenz', github: 'GitHub', releases: 'Releases', nsgo: 'NSGo-Framework', switchLang: 'Sprache' },
+  notFound: { code: '404 · SIGNAL VERLOREN', title: 'Route auf diesem Deck nicht gefunden.', body: 'Der angeforderte Telemetriepfad existiert nicht. Kehren Sie zum Hauptdeck zurück.', back: 'Zur Startseite' },
+})
+
+export const DICTS: Record<Lang, Dict> = {
+  en: englishDict,
+  zh: chineseDict,
+  ja: japaneseDict,
+  es: spanishDict,
+  fr: frenchDict,
+  de: germanDict,
 }
