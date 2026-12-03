@@ -1,0 +1,13 @@
+{
+  "name": "Antigravity Monitor",
+  "short_name": "Antigravity Monitor",
+  "description": "Local telemetry cockpit and Pulse tray HUD for Antigravity multi-agent sessions.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#07080B",
+  "theme_color": "#07080B",
+  "icons": [
+    { "src": "/icon-256.png", "sizes": "256x256", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
