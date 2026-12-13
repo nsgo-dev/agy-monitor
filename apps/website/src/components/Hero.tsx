@@ -5,6 +5,7 @@ import { DownloadIcon, GitHubIcon, MoonIcon, SunIcon } from './icons'
 
 export function Hero({ t }: { t: Dict }) {
   const [previewTheme, setPreviewTheme] = useState<'dark' | 'light'>('dark')
+  const [hasSwitchedTheme, setHasSwitchedTheme] = useState(false)
   const { data: release } = useLatestRelease()
 
   const isDark = previewTheme === 'dark'
@@ -14,12 +15,18 @@ export function Hero({ t }: { t: Dict }) {
 
   const primaryHref = release?.macAsset?.url ?? '#download'
 
+  const selectTheme = (theme: 'dark' | 'light') => {
+    if (theme === previewTheme) return
+    setHasSwitchedTheme(true)
+    setPreviewTheme(theme)
+  }
+
   return (
     <section className="hero-section relative overflow-hidden border-b border-line">
-      <div className="flight-grid hero-grid pointer-events-none absolute inset-0 opacity-70" />
-      <div className="hero-radial hero-glow pointer-events-none absolute inset-0" />
-      <div className="hero-scanline pointer-events-none absolute inset-x-0 top-0" />
-      <div className="hero-beam pointer-events-none absolute" />
+      <div className="flight-grid hero-grid pointer-events-none absolute opacity-70" aria-hidden="true" />
+      <div className="hero-radial hero-glow pointer-events-none absolute inset-0" aria-hidden="true" />
+      <div className="hero-scanline pointer-events-none absolute inset-x-0 top-0" aria-hidden="true" />
+      <div className="hero-beam pointer-events-none absolute" aria-hidden="true" />
 
       <div className="site-shell relative pb-16 pt-14 sm:pt-20">
         {/* Status strip */}
@@ -86,7 +93,7 @@ export function Hero({ t }: { t: Dict }) {
             >
               <button
                 type="button"
-                onClick={() => setPreviewTheme('dark')}
+                onClick={() => selectTheme('dark')}
                 aria-pressed={isDark}
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 font-mono text-[11px] transition ${
                   isDark ? 'bg-cyan/15 text-cyan' : 'text-muted hover:text-ink'
@@ -97,7 +104,7 @@ export function Hero({ t }: { t: Dict }) {
               </button>
               <button
                 type="button"
-                onClick={() => setPreviewTheme('light')}
+                onClick={() => selectTheme('light')}
                 aria-pressed={!isDark}
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 font-mono text-[11px] transition ${
                   !isDark ? 'bg-cyan/15 text-cyan' : 'text-muted hover:text-ink'
@@ -109,14 +116,14 @@ export function Hero({ t }: { t: Dict }) {
             </div>
           </div>
 
-          <div className="relative bg-bg">
+          <div className="relative overflow-hidden bg-bg">
             <img
               key={shotSrc}
               src={shotSrc}
               alt={shotAlt}
               width={1160}
               height={700}
-              className="hero-shot block h-auto w-full"
+              className={`${hasSwitchedTheme ? 'hero-shot-switch' : 'hero-shot'} block h-auto w-full`}
             />
           </div>
 
