@@ -99,6 +99,7 @@ button:focus-visible {
 }
 
 .hero-grid {
+  inset: -48px;
   animation: hero-grid-drift 24s linear infinite;
 }
 
@@ -149,6 +150,10 @@ button:focus-visible {
   animation: hero-shot-in 900ms 560ms var(--ease-snappy) both;
 }
 
+.hero-shot-switch {
+  animation: hero-shot-in 320ms var(--ease-snappy) both;
+}
+
 .hero-ribbon-cell {
   animation: hero-cell-in 700ms var(--ease-snappy) both;
 }
@@ -160,8 +165,8 @@ button:focus-visible {
 .hero-ribbon-cell:nth-child(5) { animation-delay: 960ms; }
 
 @keyframes hero-grid-drift {
-  from { background-position: 0 0, 0 0; }
-  to { background-position: 48px 48px, 48px 48px; }
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(48px, 48px, 0); }
 }
 
 @keyframes hero-glow-breathe {
@@ -216,10 +221,22 @@ button:focus-visible {
   .live-pulse,
   .hero-grid,
   .hero-glow,
-  .hero-scanline,
-  .hero-beam,
+  .hero-beam {
+    animation: none;
+  }
+  .hero-grid,
+  .hero-glow {
+    transform: none;
+  }
+  .hero-beam {
+    opacity: 0.45;
+  }
+  .hero-scanline {
+    display: none;
+  }
   .hero-reveal,
   .hero-shot,
+  .hero-shot-switch,
   .hero-ribbon-cell {
     animation: none;
     opacity: 1;
