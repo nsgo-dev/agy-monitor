@@ -1,41 +1,53 @@
-# Architecture
+# Antigravity Monitor architecture
 
-Antigravity Monitor is organized as a monorepo with two apps under `apps/`:
+Antigravity Monitor is a monorepo of two apps. `apps/monitor` is a pure-Go, zero-cgo [NSGo](https://github.com/nsgo-dev/nsgo) desktop app: a data engine reads Antigravity's local records into immutable snapshots, and a desktop window and a tray HUD render them. `apps/website` is the static product site.
 
-- `apps/monitor` — Pure-Go, zero-cgo native desktop application and system-tray HUD built on [NSGo](https://github.com/nsgo-dev/nsgo).
-- `apps/website` — Static bilingual product website built on TanStack Start, React 19, Tailwind CSS v4, and Bun, deployed to GitHub Pages.
+## Code map
 
-## Desktop & Tray App (`apps/monitor`)
+| Path | Responsibility |
+| --- | --- |
+| `apps/monitor/main.go` | Flags, runtime memory tuning, wiring the provider, history, settings, window, tray and updater |
+| `apps/monitor/internal/model` | Shared types and the `SnapshotProvider` boundary between the data engine and the UI |
+| `apps/monitor/internal/source` | Discovers data roots, reads SQLite, protobuf and JSONL transcripts, watches them and publishes snapshots |
+| `apps/monitor/internal/metrics` | Model pricing (`assets/pricing.default.json`) and per-request cost, cache and speed figures |
+| `apps/monitor/internal/history` | Usage history across sessions with an incremental on-disk cache |
+| `apps/monitor/internal/mock` | Deterministic simulated traffic for `-mock` and UI tests |
+| `apps/monitor/internal/config` | `settings.json` loading, normalizing and saving |
+| `apps/monitor/internal/i18n` | Every user-visible desktop and tray string, in English and Simplified Chinese |
+| `apps/monitor/internal/ui/desktop` | The desktop window: top bar, Live, Agents, Cost and History views, analytics, HUD mode |
+| `apps/monitor/internal/ui/tray` | The Pulse tray icon, menu bar readout and popover |
+| `apps/monitor/internal/ui/theme`, `internal/ui/anim` | Palettes, shared components and animation helpers |
+| `apps/monitor/internal/updater` | Thin wrapper over NSGo's built-in updater |
+| `apps/website` | TanStack Start site prerendered to static HTML and deployed to GitHub Pages |
+| `tools` | Release scripts: changelog notes extraction and GitHub release publishing |
 
-### 1. Local Data Ingestion (`internal/source`, `internal/history`, `internal/metrics`)
+## Boundaries
 
-- **Zero-CGO Storage Readers**: Reads local `~/.gemini/antigravity` and `~/.gemini/antigravity-cli` session databases, protobuf metadata, and JSONL conversation transcripts using `modernc.org/sqlite`, `google.golang.org/protobuf`, and `fsnotify`.
-- **Bounded Memory & Low-CPU Tail Scanning**: Incremental file-offset readers with byte/record caps and `GOMEMLIMIT` enforcement (`256 MiB`) keep idle and active CPU low even on sessions with 500+ subagents and 40,000+ requests.
-- **Pricing & Metrics**: Embedded model pricing table (`assets/pricing.default.json`) drives per-request cost, cache hit savings, trailing 10-minute burn rate, decode TPS, and TTFT calculations.
-- **Deterministic Mock Provider (`internal/mock`)**: Drives offline development (`-mock`) and headless UI tests without touching user data.
+- The UI depends only on `model.SnapshotProvider`; `source` and `mock` implement it, so every view works offline under `-mock`.
+- Providers never block the UI: `Snapshot` returns the latest immutable snapshot and subscribers get coalesced, latest-wins updates.
+- Read Antigravity data strictly read-only: SQLite opens with `mode=ro` and `query_only`, never `immutable=1`, because Antigravity keeps writing through WAL.
+- Keep scanning bounded: transcripts are tailed incrementally from saved offsets with byte and record caps, so sessions with hundreds of subagents stay within the 256 MiB soft memory limit set in `main.go`.
+- Nothing leaves the machine; the only network use is the updater and the website's release lookup.
+- Keep the monitor pure Go with zero cgo on macOS, Windows and Linux.
 
-### 2. Analytics Engine (`internal/ui/desktop/analytics.go`)
+## Core flows
 
-Computes a unified `SessionAnalytics` snapshot for every render cycle:
+**Live data.** `source` discovers roots (`~/.gemini/antigravity`, `~/.gemini/antigravity-cli` and T3 Code provider roots, or only `-data-dir`), watches them with `fsnotify`, and rebuilds snapshots on change. The desktop and tray each pin the conversation they show so the provider hydrates and tails its transcript first.
 
-- **Active-Only Context Pressure**: Distinguishes live active agents from completed historical agents so alerts and peak gauges reflect current risk.
-- **Role Squad Aggregation**: Normalizes hundreds of worker names (e.g., `Issue #1623 Worker`, `PR #2995 Reviewer`) into role families with per-squad spend and active counts.
-- **Model Attribution & Outliers**: Ranks models by spend, cache efficiency, and token volume, and surfaces slow/expensive/high-context outlier requests.
+**History.** A background goroutine refreshes the history aggregator when the History view opens and on its own schedule, then invalidates both UIs on the main thread.
 
-### 3. Obsidian Flight Deck Desktop UI (`internal/ui/desktop`, `internal/ui/theme`)
+**Analytics.** The desktop computes a `SessionAnalytics` value per snapshot: active-only context pressure, role squads normalized from worker names, model attribution and outlier requests.
 
-- **Top Command Bar (`topbar.go`)**: Unified 46px header integrating native traffic lights, session picker, single-agent breadcrumb, 4-view navigation (`Live`, `Agents`, `Cost`, `History`), `⌘K` Command Palette, Follow Active mode, Compact HUD toggle, and settings popover.
-- **Live Cockpit (`cockpit.go`)**: Full-bleed `1px` architectural grid with a 5-cell Hero Telemetry Ribbon, interactive multi-model performance curve, 2×2 Live Swarm Fleet bay, and an always-visible right-hand Live Request Stream (`All | Alerts` filter + Anomaly Radar + slide-over Inspector Drawer).
-- **Dedicated Analytical Views**: Full-width `Agents & Fleet` (`agents_view.go`: Squads, List, Swimlanes), `Cost & Models` (`cost_view.go`), and `Usage History` (`history_view.go`: Today / 7D / 30D / All).
-- **Dual Instrument Themes (`theme/palette.go`)**: Obsidian Flight Deck Dark (default) and Braun Architectural Light, plus System auto-follow.
+**Settings.** Desktop and tray edit the same settings; `main.go` normalizes and saves them, then pushes them to the other surface.
 
-### 4. Pulse System Tray HUD (`internal/ui/tray`)
+## Data and state
 
-- Live macOS menu bar readout (`<ctx>% · <tps> t/s`) and native context menu.
-- `FitContent` frosted-glass popover (`336pt`) with animated tabs (`Overview`, `Perf`, `Agents`), 34×8 dot-matrix activity visualizer, inline history, and quick session switching.
+| Data | Owner |
+| --- | --- |
+| Antigravity databases and transcripts | Antigravity; the monitor only reads them |
+| `settings.json` in the user config directory (`antigravity-monitor/`) or `-config` | `internal/config` |
+| `usage_cache.json` beside `settings.json` | `internal/history`, rebuilt when pricing changes |
 
-## Official Website (`apps/website`)
+## Verification
 
-- File-based routing via TanStack Router (`/`, `/zh/`, and `/$` prerendered as `/404.html`).
-- Prerendered to static HTML in `apps/website/dist/client` via TanStack Start (`vite build`).
-- Auto-fetches the latest release assets from `nsgo-dev/agy-monitor` via TanStack Query in the browser, with a clean static fallback to GitHub Releases.
+Headless tests cover the readers, pricing, history, mock provider, settings, i18n and UI views through `nsgotest`. Native window layout and tray rendering need the macOS visual acceptance test and manual checks on Windows and Linux.

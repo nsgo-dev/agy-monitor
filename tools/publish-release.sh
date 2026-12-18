@@ -1,6 +1,6 @@
 #!/bin/bash
 # Publishes the GitHub release of tag with every file in dir: a draft until every file is
-# uploaded so installed copies never see a latest release without its appcasts, then marked latest.
+# uploaded so installed copies never see a latest release without its update manifest, then marked latest.
 set -euo pipefail
 
 if [ $# -ne 3 ]; then

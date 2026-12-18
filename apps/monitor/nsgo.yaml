@@ -5,7 +5,7 @@ version: 1.1.5
 icon:
   png: assets/Icon.png
 
-# Public key of the organization's NSGO_UPDATES_KEY secret, which signs appcasts and installers in .github/workflows/release.yml.
+# Public key of the organization's NSGO_UPDATES_KEY secret, which signs update manifests and installers in .github/workflows/release.yml.
 updates:
   key: 8+lMn9ixDn7sbqoWxwRKQDGiZ6wwtfjRXos/4GQNURk=
 

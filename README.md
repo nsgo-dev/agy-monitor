@@ -1,65 +1,77 @@
-# Antigravity Monitor
+<h1 align="center">Antigravity Monitor</h1>
 
-[English](README.md) · [简体中文](README.zh-CN.md)
+<p align="center">
+  <strong>English</strong> |
+  <a href="docs/readme/README.zh-CN.md">简体中文</a>
+</p>
 
-Native, zero-cgo desktop telemetry cockpit and Pulse system-tray HUD for local Antigravity multi-agent sessions, built with [NSGo](https://github.com/nsgo-dev/nsgo).
+<p align="center">
+  <a href="https://github.com/nsgo-dev/agy-monitor/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/nsgo-dev/agy-monitor"></a>
+  <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-MIT-blue"></a>
+</p>
 
-## Repository Structure
+<p align="center">
+  <a href="https://nsgo.dev"><img alt="Website" src="https://img.shields.io/badge/Website-nsgo.dev-0969da"></a>
+  <a href="https://nsgo.dev/sponsors/"><img alt="Sponsors" src="https://img.shields.io/badge/Sponsors-nsgo.dev-ea4aaa?logo=githubsponsors&logoColor=white"></a>
+</p>
 
-```text
-.
-├── apps/
-│   ├── monitor/          # Pure-Go NSGo desktop app & Pulse system-tray HUD
-│   └── website/          # Official bilingual website (TanStack Start + Bun)
-├── .github/workflows/    # Multi-OS CI and GitHub Pages deployment
-├── AGENTS.md
-├── ARCHITECTURE.md
-└── CHANGELOG.md
+<p align="center">
+  A native desktop cockpit and system-tray HUD that shows what your local Antigravity agents are doing, what they cost and how fast they run.
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="apps/website/public/shots/cockpit-dark.png">
+    <img src="apps/website/public/shots/cockpit-light.png" alt="Antigravity Monitor">
+  </picture>
+</p>
+
+## Features
+
+- Live cockpit with context pressure, spend and burn rate, cache savings, decode speed and time to first token.
+- Live request stream with an anomaly radar and a per-request inspector.
+- Agents, Cost and History views that group workers into squads and attribute spend to models.
+- Pulse tray HUD with a menu bar readout on macOS and a compact popover.
+- Reads Antigravity's local records directly; nothing leaves your machine.
+- Dark and light themes, English and Simplified Chinese, and signed self-updates.
+
+## Install
+
+Download the installer for macOS, Windows or Linux from [GitHub Releases](https://github.com/nsgo-dev/agy-monitor/releases/latest), or install with one line.
+
+```bash
+# macOS and Linux
+curl -fsSL https://github.com/nsgo-dev/agy-monitor/releases/latest/download/install.sh | sh
 ```
 
-## Highlights
+```powershell
+# Windows PowerShell
+irm https://github.com/nsgo-dev/agy-monitor/releases/latest/download/install.ps1 | iex
+```
 
-- **Obsidian Flight Deck Desktop Telemetry**:
-  - Full-bleed **46px Top Command Bar** with session switcher, 4-view navigation (`Live` / `Agents` / `Cost` / `History`), `⌘K` Command Palette, Follow Active mode, Compact HUD, and Obsidian Dark / Braun Light themes.
-  - **5-Cell Hero Telemetry Ribbon** (`Active Peak Context` · `Total Spend & Burn Rate` · `Cache Hit & Savings` · `Decode Speed` · `TTFT Latency`) separated by crisp `1px` architectural hairlines.
-  - **Multi-Model Curve & Live Swarm Fleet** paired with an always-visible right-hand **Live Request Stream** (`All | Alerts` toggle, active-only Anomaly Radar, and slide-over Request Inspector).
-  - Dedicated **Agents & Fleet** (`Squads` / `List` / `Swimlanes`), **Cost & Models Attribution**, and **Usage History** (`Today` / `7D` / `30D` / `All`) views.
-- **Pulse System Tray HUD**:
-  - Live menu bar readout (`<ctx>% · <tps> t/s` on macOS) and right-click quick menu.
-  - Compact `336pt` popover with `Overview` / `Perf` / `Agents` tabs, 34×8 dot-matrix activity visualizer, and inline history.
-- **Zero-CGO Local Ingestion**:
-  - Directly watches `~/.gemini/antigravity` and `~/.gemini/antigravity-cli` SQLite databases, protobuf records, and JSONL transcripts with `modernc.org/sqlite` + `fsnotify` — 100% local, zero cloud upload.
+## Getting started
+
+1. Run Antigravity sessions as usual, then open Antigravity Monitor. It finds the local Antigravity, Antigravity CLI and T3 Code data on its own.
+2. Pick a session in the top bar and switch between the Live, Agents, Cost and History views; press `⌘K` for the command palette.
+3. Click the tray icon for the Pulse HUD, or start with `-tray-only` to stay in the tray.
+4. Pass `-data-dir <path>` to read one data directory only, or `-config <file>` to use another settings file.
 
 ## Development
 
-### Desktop & Tray App (`apps/monitor`)
+Requires Go (the version in `apps/monitor/go.mod`) and, for the website, Bun. Read [ARCHITECTURE.md](ARCHITECTURE.md) before changing code and [AGENTS.md](AGENTS.md) for how we work.
 
 ```bash
 cd apps/monitor
-
-# Run locally with live local Antigravity data
-go tool nsgo dev
-
-# Run locally with deterministic simulated multi-agent traffic
-go tool nsgo dev -- -mock
-
-# Vet across macOS, Windows, and Linux
+go tool nsgo dev                 # run with your local Antigravity data
+go tool nsgo dev -- -mock        # run with simulated multi-agent traffic
 go vet ./...
 GOOS=windows go vet ./...
 GOOS=linux go vet ./...
-
-# Run headless unit & UI tests
 go tool nsgo test ./...
-
-# Build desktop packages
 go tool nsgo build -target macos_arm64 -jobs 1
-go tool nsgo build -target windows_x64 -jobs 1
-go tool nsgo build -target linux_x64 -jobs 1
 ```
 
-### Official Website (`apps/website`)
-
-The published site is available at [agy-monitor.nsgo.dev](https://agy-monitor.nsgo.dev).
+The website at [agy-monitor.nsgo.dev](https://agy-monitor.nsgo.dev) lives in `apps/website`:
 
 ```bash
 cd apps/website
@@ -67,14 +79,6 @@ bun install
 bun run dev
 bun run build && bun run typecheck
 ```
-
-## CLI Flags
-
-- `-mock`: Use simulated real-time multi-agent traffic instead of local files.
-- `-mock-interval`: Interval between simulated requests (default `2.6s`).
-- `-data-dir`: Override local Antigravity data directory.
-- `-config`: Override settings JSON file path.
-- `-tray-only`: Start minimized to the system tray without opening the desktop window.
 
 ## License
 
