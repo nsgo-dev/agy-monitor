@@ -2,3 +2,6 @@
 dist/
 .DS_Store
 node_modules/
+._*
+Thumbs.db
+desktop.ini

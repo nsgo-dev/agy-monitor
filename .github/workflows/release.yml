@@ -63,6 +63,11 @@ jobs:
             echo "::error::The tag $TAG does not match version $version in apps/monitor/nsgo.yaml."
             exit 1
           fi
+          left=$(find ../../changelog.d -maxdepth 1 -type f -name '*.md' ! -name README.md)
+          if [ -n "$left" ]; then
+            echo "::error::Collect these changelog fragments into CHANGELOG.md first: $left"
+            exit 1
+          fi
           if ! ../../tools/release-notes.sh "$version" >/dev/null; then
             echo "::error::CHANGELOG.md has no section for $version."
             exit 1
