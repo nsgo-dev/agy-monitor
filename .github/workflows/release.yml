@@ -5,7 +5,8 @@ name: Release
 # Signing uses nsgo-dev organization secrets & variables:
 # - macOS: MACOS_CERTIFICATE (base64 PKCS#12), MACOS_CERTIFICATE_PASSWORD, vars.MACOS_SIGNING_IDENTITY, and Apple Notarization via APPSTORE_API_KEY_P8 (base64), APPSTORE_API_KEY_ID, APPSTORE_API_ISSUER_ID.
 # - Windows: Certum SimplySign via ssign (github.com/Le-Syl21/ssign, pinned rev) using CERTUM_EMAIL and CERTUM_OTP, verified with osslsigncode.
-# - Updates: NSGO_UPDATES_KEY signs appcast-<target>.xml matching updates.key in apps/monitor/nsgo.yaml.
+# - Updates: NSGO_UPDATES_KEY, matching updates.key in apps/monitor/nsgo.yaml, signs each build job's nsgo-update.yaml and the
+#   appcast-<target>.xml copies NSGo 0.6 builds update through; Publish merges the jobs' manifests into one and checks it.
 
 on:
   push:
@@ -241,6 +242,7 @@ jobs:
         env:
           TARGETS: ${{ matrix.targets }}
           INSTALLERS: ${{ matrix.installers }}
+          NAME: ${{ matrix.name }}
           SCRIPTS: ${{ matrix.scripts && 'true' || '' }}
         run: |
           cd "$RUNNER_TEMP/packages/releases"
@@ -260,6 +262,10 @@ jobs:
               exit 1
             fi
           done
+          if [ "$TAGGED" = true ] && { [ ! -f nsgo-update.yaml ] || ! grep -q '^signatures:' nsgo-update.yaml; }; then
+            echo "::error::nsgo build made no signed nsgo-update.yaml"
+            exit 1
+          fi
           if [ -n "$SCRIPTS" ] && { [ ! -f install.sh ] || [ ! -f install.ps1 ]; }; then
             echo "::error::nsgo build made no install.sh or install.ps1"
             exit 1
@@ -270,6 +276,9 @@ jobs:
             [ -f "$file" ] || continue
             case $file in
               install.sh | install.ps1) [ -n "$SCRIPTS" ] || continue ;;
+              # Each job's manifest lists only its own targets; Publish merges them into nsgo-update.yaml.
+              nsgo-update.yaml) cp -- "$file" "$out/nsgo-update-$(tr '[:upper:]' '[:lower:]' <<<"$NAME").yaml"; continue ;;
+              nsgo-update.yaml.sha256) continue ;;
             esac
             cp -- "$file" "$out/"
           done
@@ -310,11 +319,33 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: release-*
-          path: ${{ runner.temp }}/packages
+          path: ${{ runner.temp }}/dist/releases
           merge-multiple: true
 
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: apps/monitor/go.mod
+          cache-dependency-path: apps/monitor/go.sum
+
+      - name: Merge and check update manifests
+        working-directory: apps/monitor
+        env:
+          NSGO_UPDATES_KEY: ${{ secrets.NSGO_UPDATES_KEY }}
+        run: |
+          dir=$RUNNER_TEMP/dist/releases
+          shopt -s nullglob
+          parts=("$dir"/nsgo-update-*.yaml)
+          if [ "${#parts[@]}" -ne 3 ]; then
+            echo "::error::The build jobs made ${#parts[@]} update manifests, not three"
+            exit 1
+          fi
+          go tool nsgo sign updates -o "$dir/nsgo-update.yaml" "${parts[@]}"
+          rm -- "${parts[@]}"
+          (cd "$dir" && sha256sum nsgo-update.yaml > nsgo-update.yaml.sha256)
+          go tool nsgo publish preflight updates -output "$RUNNER_TEMP/dist"
+
       - name: Check checksums
-        working-directory: ${{ runner.temp }}/packages
+        working-directory: ${{ runner.temp }}/dist/releases
         run: |
           for sum in *.sha256; do
             expected=$(cut -d' ' -f1 "$sum")
@@ -326,7 +357,7 @@ jobs:
           done
 
       - name: Write release body
-        working-directory: ${{ runner.temp }}/packages
+        working-directory: ${{ runner.temp }}/dist/releases
         run: |
           version=${TAG#v}
           base="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG"
@@ -369,4 +400,4 @@ jobs:
           cat "$RUNNER_TEMP/notes.md"
 
       - name: Publish release
-        run: tools/publish-release.sh "$TAG" "$RUNNER_TEMP/notes.md" "$RUNNER_TEMP/packages"
+        run: tools/publish-release.sh "$TAG" "$RUNNER_TEMP/notes.md" "$RUNNER_TEMP/dist/releases"

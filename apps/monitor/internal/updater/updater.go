@@ -7,8 +7,7 @@ import (
 	nsgoupdater "github.com/nsgo-dev/nsgo/updater"
 )
 
-// CheckNow triggers NSGo's native updater check (Sparkle on macOS, WinSparkle on Windows,
-// native alert/installer on Linux).
+// CheckNow triggers NSGo's built-in signed updater check.
 func CheckNow(cx *core.Scope) {
 	if cx == nil {
 		return
@@ -30,7 +29,7 @@ func AvailableVersion(cx *core.Scope) string {
 	if cx == nil {
 		return ""
 	}
-	return strings.TrimSpace(nsgoupdater.Status(cx).Available)
+	return strings.TrimSpace(nsgoupdater.Status(cx).Available.Version)
 }
 
 // VersionLabel returns a clean display version string such as "v1.1.5" or "dev".
