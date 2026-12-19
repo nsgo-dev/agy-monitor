@@ -12,6 +12,8 @@ on:
   push:
     tags: ["v*"]
   pull_request:
+    # A draft starts no job: its skipped checks count as passed, and marking it ready for review starts them. Converting it back to a draft cancels a run in progress.
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
     paths: [.github/workflows/release.yml]
   workflow_dispatch:
 
@@ -28,10 +30,12 @@ env:
 jobs:
   checks:
     name: Checks
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     uses: ./.github/workflows/ci.yml
 
   build:
     name: Build (${{ matrix.name }})
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ${{ matrix.os }}
     timeout-minutes: ${{ matrix.name == 'macOS' && 60 || 30 }}
     strategy:
