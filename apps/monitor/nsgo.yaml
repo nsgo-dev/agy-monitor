@@ -9,6 +9,10 @@ icon:
 updates:
   key: 8+lMn9ixDn7sbqoWxwRKQDGiZ6wwtfjRXos/4GQNURk=
 
+# Ad hoc unless release.yml passes -sign: installed copies refuse an update whose signature does not verify.
+sign:
+  identity: "-"
+
 dev:
   target: native
   hot_reload: true
