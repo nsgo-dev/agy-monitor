@@ -369,10 +369,17 @@ func (ctl *Controller) buildBottomSection(cx *core.Scope) core.Node {
 						Children: rows,
 					}
 					if len(agents) > 5 {
-						nodes = append(nodes, core.Scroll{
-							TestID:   "tray-agents-scroll",
-							Style:    core.Style{Width: core.Pct(100), Height: core.Pt(148)},
-							Children: []core.Node{list},
+						// Named by conversation, so that another one's agents open at the top: a Dynamic that reruns keeps the offset of a matching scroll view.
+						nodes = append(nodes, core.View{
+							TestID: "tray-agents-of-" + conv.ID,
+							Style:  core.Style{Width: core.Pct(100)},
+							Children: []core.Node{
+								core.Scroll{
+									TestID:   "tray-agents-scroll",
+									Style:    core.Style{Width: core.Pct(100), Height: core.Pt(148)},
+									Children: []core.Node{list},
+								},
+							},
 						})
 					} else {
 						nodes = append(nodes, list)
