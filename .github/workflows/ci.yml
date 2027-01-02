@@ -1,6 +1,6 @@
 name: CI
 
-# Vets apps/monitor and runs its headless NSGo tests on macOS, Windows, and Linux for every push to main and every pull request, plus cross-platform vet from macOS.
+# Vets apps/monitor and runs its headless NSGo tests on macOS, Windows, and Linux for every push to main and every pull request, plus cross-platform vet from Linux. macOS and Linux run on Blacksmith's machines, as a job waited up to half an hour for one of GitHub's few Macs.
 
 on:
   push:
@@ -35,7 +35,7 @@ jobs:
           - macos-latest
           - windows-latest
           - ubuntu-latest
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ matrix.os == 'macos-latest' && 'blacksmith-6vcpu-macos-26' || matrix.os == 'ubuntu-latest' && 'blacksmith-4vcpu-ubuntu-2404' || matrix.os }}
     defaults:
       run:
         working-directory: apps/monitor
@@ -52,7 +52,9 @@ jobs:
 
   cross-vet:
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
-    runs-on: macos-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    env:
+      CGO_ENABLED: "0"
     defaults:
       run:
         working-directory: apps/monitor
